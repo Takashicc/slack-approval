@@ -240,20 +240,16 @@ fn build_content(github_inputs: &GitHubInputs, github_info: &GitHubInfo) -> Slac
         ])),
         some_into(SlackActionsBlock::new(slack_blocks!(
             some_into(
-                SlackBlockButtonElement::new(
-                    SLACK_APPROVAL_APPROVE_ACTION_ID.into(),
-                    pt!("✅Approve")
-                )
-                .with_style("primary".into())
-                .with_value("approve".into())
+                SlackBlockButtonElement::new(pt!("✅Approve"))
+                    .with_action_id(SLACK_APPROVAL_APPROVE_ACTION_ID.into())
+                    .with_style(SlackBlockButtonStyle::Primary)
+                    .with_value("approve".into())
             ),
             some_into(
-                SlackBlockButtonElement::new(
-                    SLACK_APPROVAL_REJECT_ACTION_ID.into(),
-                    pt!("❌Reject")
-                )
-                .with_style("danger".into())
-                .with_value("reject".into())
+                SlackBlockButtonElement::new(pt!("❌Reject"))
+                    .with_action_id(SLACK_APPROVAL_REJECT_ACTION_ID.into())
+                    .with_style(SlackBlockButtonStyle::Danger)
+                    .with_value("reject".into())
             )
         )))
     ])
