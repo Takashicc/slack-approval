@@ -8,6 +8,7 @@ on:
       - .github/workflows/ci.yml
       - src/**
       - .dockerignore
+      - .tagpr
       - Cargo.lock
       - Cargo.toml
       - Dockerfile
