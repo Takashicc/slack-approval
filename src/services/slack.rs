@@ -432,6 +432,47 @@ mod tests {
         assert!(approval_response(&state, event).is_none());
     }
 
+    #[tokio::test]
+    async fn handler_acknowledges_previous_attempt_then_updates_only_current_post() {
+        // The HTTPS-only connector rejects any API call to this HTTP endpoint.
+        let connector = SlackClientHyperHttpsConnector::new()
+            .unwrap()
+            .with_slack_api_url("http://127.0.0.1");
+        let client = Arc::new(SlackClient::new(connector));
+        let environment =
+            SlackClientEventsListenerEnvironment::new(client.clone()).with_user_state(state());
+
+        for user in ["U1", "U2"] {
+            let mut event = click(SLACK_APPROVAL_REJECT_ACTION_ID)
+                .with_user(SlackBasicUserInfo::new(user.into()));
+            event.container = SlackInteractionActionContainer::Message(
+                SlackInteractionActionMessageContainer::new(PREVIOUS_TS.into())
+                    .with_channel_id("C1".into()),
+            );
+            event.message.as_mut().unwrap().origin.ts = PREVIOUS_TS.into();
+            handle_slack_interaction_events(
+                SlackInteractionEvent::BlockActions(event),
+                client.clone(),
+                environment.user_state.clone(),
+            )
+            .await
+            .unwrap();
+        }
+
+        // Stop at the update boundary, before the handler can exit the test process.
+        let error = handle_slack_interaction_events(
+            SlackInteractionEvent::BlockActions(click(SLACK_APPROVAL_APPROVE_ACTION_ID)),
+            client,
+            environment.user_state,
+        )
+        .await
+        .unwrap_err();
+        assert_eq!(
+            error.to_string(),
+            format!("Failed to update message. channel_id: C1, ts: {TS}")
+        );
+    }
+
     #[test]
     fn incomplete_or_unrecognized_clicks_are_ignored_even_without_authorization() {
         let mut state = state();
